@@ -1,0 +1,5 @@
+package com.lms.demo.repository;
+
+public class PatientRepository {
+
+}

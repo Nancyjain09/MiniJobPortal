@@ -1,0 +1,79 @@
+package com.lms.demo.service;
+
+import com.lms.demo.model.Prescription;
+import com.lms.demo.model.PrescriptionItem;
+import com.lms.demo.model.Visit;
+import com.lms.demo.repository.PrescriptionItemRepository;
+import com.lms.demo.repository.PrescriptionRepository;
+import com.lms.demo.repository.VisitRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Service for managing prescriptions and their items.
+ * Doctors can add prescriptions to visits.
+ * Patients and doctors can view prescription history.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class PrescriptionService {
+
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionItemRepository prescriptionItemRepository;
+    private final VisitRepository visitRepository;
+
+    /**
+     * Add a prescription (with items) to a visit (Doctor only).
+     */
+    @Transactional
+    public Prescription addPrescription(Long visitId, List<PrescriptionItem> items) {
+        log.info("Adding prescription for visitId={}", visitId);
+
+        // Check if visit exists
+        Visit visit = visitRepository.findById(visitId)
+                .orElseThrow(() -> new RuntimeException("Visit not found with id: " + visitId));
+
+        // Check if visit already has a prescription
+        if (prescriptionRepository.findByVisitId(visitId).isPresent()) {
+            throw new RuntimeException("Prescription already exists for visit id: " + visitId);
+        }
+
+        Prescription prescription = Prescription.builder()
+                .visit(visit)
+                .items(items)
+                .build();
+
+        // Link items back to prescription
+        for (PrescriptionItem item : items) {
+            item.setPrescription(prescription);
+        }
+
+        Prescription saved = prescriptionRepository.save(prescription);
+        log.info("Prescription added successfully id={}", saved.getId());
+        return saved;
+    }
+
+    /**
+     * Get a prescription by visitId (Doctor or patient owner).
+     */
+    public Prescription getPrescriptionByVisit(Long visitId) {
+        log.debug("Fetching prescription for visitId={}", visitId);
+        return prescriptionRepository.findByVisitId(visitId)
+                .orElseThrow(() -> new RuntimeException("Prescription not found for visit id: " + visitId));
+    }
+
+    /**
+     * Get all prescription items for a given prescription.
+     */
+    public List<PrescriptionItem> getPrescriptionItems(Long prescriptionId) {
+        log.debug("Fetching prescription items for prescriptionId={}", prescriptionId);
+        return prescriptionItemRepository.findByPrescriptionId(prescriptionId);
+    }
+}

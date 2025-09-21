@@ -1,0 +1,65 @@
+package com.lms.demo.controller;
+
+import com.lms.demo.model.Prescription;
+import com.lms.demo.model.PrescriptionItem;
+import com.lms.demo.service.PrescriptionService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * REST controller for prescriptions.
+ * Doctors can add prescriptions to visits.
+ * Doctors and patients can view prescription history.
+ */
+@RestController
+@RequestMapping("/api/prescriptions")
+@RequiredArgsConstructor
+@Slf4j
+public class PrescriptionController {
+
+    private final PrescriptionService prescriptionService;
+
+    /**
+     * Doctor adds a prescription for a visit.
+     * @param visitId Visit ID
+     * @param items List of prescription items
+     */
+    @PostMapping("/add/{visitId}")
+    public ResponseEntity<Prescription> addPrescription(
+            @PathVariable Long visitId,
+            @RequestBody List<PrescriptionItem> items
+    ) {
+        log.info("Adding prescription for visitId={}", visitId);
+        Prescription prescription = prescriptionService.addPrescription(visitId, items);
+        return new ResponseEntity<>(prescription, HttpStatus.CREATED);
+    }
+
+    /**
+     * Get prescription for a visit.
+     * @param visitId Visit ID
+     */
+    @GetMapping("/visit/{visitId}")
+    public ResponseEntity<Prescription> getPrescriptionByVisit(@PathVariable Long visitId) {
+        log.debug("Fetching prescription for visitId={}", visitId);
+        Prescription prescription = prescriptionService.getPrescriptionByVisit(visitId);
+        return ResponseEntity.ok(prescription);
+    }
+
+    /**
+     * Get all prescription items for a prescription.
+     * @param prescriptionId Prescription ID
+     */
+    @GetMapping("/{prescriptionId}/items")
+    public ResponseEntity<List<PrescriptionItem>> getPrescriptionItems(@PathVariable Long prescriptionId) {
+        log.debug("Fetching prescription items for prescriptionId={}", prescriptionId);
+        List<PrescriptionItem> items = prescriptionService.getPrescriptionItems(prescriptionId);
+        return ResponseEntity.ok(items);
+    }
+}

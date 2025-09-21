@@ -1,0 +1,14 @@
+package com.lms.demo.repository;
+
+import com.lms.demo.model.PrescriptionItem;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface PrescriptionItemRepository extends JpaRepository<PrescriptionItem, Long> {
+
+    // Find all items by prescription
+    List<PrescriptionItem> findByPrescriptionId(Long prescriptionId);
+}

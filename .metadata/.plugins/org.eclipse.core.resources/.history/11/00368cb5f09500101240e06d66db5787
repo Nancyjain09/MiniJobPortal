@@ -1,0 +1,66 @@
+package com.lms.demo.controller;
+
+import com.lms.demo.model.Visit;
+import com.lms.demo.service.VisitService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * REST controller for medical visits.
+ * Doctors can add visits.
+ * Doctors and patients can view visit history.
+ */
+@RestController
+@RequestMapping("/api/visits")
+@RequiredArgsConstructor
+@Slf4j
+public class VisitController {
+
+    private final VisitService visitService;
+
+    /**
+     * Doctor adds a visit for a patient.
+     * @param patientId Patient ID
+     * @param doctorId Doctor ID
+     * @param visit Visit details
+     */
+    @PostMapping("/add/{patientId}/{doctorId}")
+    public ResponseEntity<Visit> addVisit(
+            @PathVariable Long patientId,
+            @PathVariable Long doctorId,
+            @RequestBody Visit visit
+    ) {
+        log.info("Adding visit for patientId={} by doctorId={}", patientId, doctorId);
+        Visit created = visitService.addVisit(patientId, doctorId, visit);
+        return new ResponseEntity<>(created, HttpStatus.CREATED);
+    }
+
+    /**
+     * Get all visits of a patient, ordered by latest date.
+     * @param patientId Patient ID
+     */
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<Visit>> getPatientVisits(@PathVariable Long patientId) {
+        log.debug("Fetching visits for patientId={}", patientId);
+        List<Visit> visits = visitService.getPatientVisits(patientId);
+        return ResponseEntity.ok(visits);
+    }
+
+    /**
+     * Get a single visit by ID.
+     * @param visitId Visit ID
+     */
+    @GetMapping("/{visitId}")
+    public ResponseEntity<Visit> getVisitById(@PathVariable Long visitId) {
+        log.debug("Fetching visit with id={}", visitId);
+        Visit visit = visitService.getVisitById(visitId);
+        return ResponseEntity.ok(visit);
+    }
+}

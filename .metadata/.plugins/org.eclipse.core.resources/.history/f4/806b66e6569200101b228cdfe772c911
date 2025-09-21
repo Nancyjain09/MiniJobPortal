@@ -1,0 +1,6 @@
+package com.lms.librarymanagement.model;
+
+public enum Role {
+    LIBRARIAN,
+    MEMBER
+}

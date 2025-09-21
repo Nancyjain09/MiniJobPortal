@@ -1,0 +1,6 @@
+package com.lms.demo.model;
+
+public enum Role {
+    LIBRARIAN,
+    MEMBER
+}

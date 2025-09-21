@@ -1,0 +1,87 @@
+package com.lms.demo.controller;
+
+import com.lms.demo.model.Patient;
+import com.lms.demo.service.PatientService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * REST controller for patient management.
+ * Doctor can create/update/search/filter patients.
+ * Patient can view their own profile.
+ */
+@RestController
+@RequestMapping("/api/patients")
+@RequiredArgsConstructor
+@Slf4j
+public class PatientController {
+
+    private final PatientService patientService;
+
+    /**
+     * Doctor creates a new patient.
+     * @param patient Patient details
+     * @param userId Linked userId (patient account)
+     */
+    @PostMapping("/create/{userId}")
+    public ResponseEntity<Patient> createPatient(
+            @PathVariable Long userId,
+            @RequestBody Patient patient
+    ) {
+        log.info("Received request to create patient for userId={}", userId);
+        Patient created = patientService.createPatient(patient, userId);
+        return new ResponseEntity<>(created, HttpStatus.CREATED);
+    }
+
+    /**
+     * Doctor updates an existing patient.
+     * @param patientId Patient id
+     * @param patient Updated details
+     */
+    @PutMapping("/update/{patientId}")
+    public ResponseEntity<Patient> updatePatient(
+            @PathVariable Long patientId,
+            @RequestBody Patient patient
+    ) {
+        log.info("Received request to update patient id={}", patientId);
+        Patient updated = patientService.updatePatient(patientId, patient);
+        return ResponseEntity.ok(updated);
+    }
+
+    /**
+     * Get patient by ID.
+     */
+    @GetMapping("/{patientId}")
+    public ResponseEntity<Patient> getPatient(@PathVariable Long patientId) {
+        log.debug("Fetching patient id={}", patientId);
+        Patient patient = patientService.getPatientById(patientId);
+        return ResponseEntity.ok(patient);
+    }
+
+    /**
+     * Search patients by name (Doctor only).
+     */
+    @GetMapping("/search")
+    public ResponseEntity<List<Patient>> searchPatients(@RequestParam String name) {
+        log.debug("Searching patients with name={}", name);
+        List<Patient> patients = patientService.searchByName(name);
+        return ResponseEntity.ok(patients);
+    }
+
+    /**
+     * Filter patients by blood group (Doctor only).
+     */
+    @GetMapping("/filter")
+    public ResponseEntity<List<Patient>> filterPatients(@RequestParam String bloodGroup) {
+        log.debug("Filtering patients with bloodGroup={}", bloodGroup);
+        List<Patient> patients = patientService.filterByBloodGroup(bloodGroup);
+        return ResponseEntity.ok(patients);
+    }
+}

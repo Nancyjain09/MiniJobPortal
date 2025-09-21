@@ -1,0 +1,81 @@
+package com.lms.demo.service;
+
+import com.lms.demo.model.Patient;
+import com.lms.demo.model.User;
+import com.lms.demo.model.Visit;
+import com.lms.demo.repository.PatientRepository;
+import com.lms.demo.repository.UserRepository;
+import com.lms.demo.repository.VisitRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Service for handling medical visits.
+ * Doctors can add visits for patients.
+ * Both doctors and patients can view visit history.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class VisitService {
+
+    private final VisitRepository visitRepository;
+    private final PatientRepository patientRepository;
+    private final UserRepository userRepository;
+
+    /**
+     * Add a new medical visit (Doctor only).
+     */
+    @Transactional
+    public Visit addVisit(Long patientId, Long doctorId, Visit visit) {
+        log.info("Adding visit for patientId={} by doctorId={}", patientId, doctorId);
+
+        // Check if patient exists
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found with id: " + patientId));
+
+        // Check if doctor exists and role is correct
+        User doctor = userRepository.findById(doctorId)
+                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + doctorId));
+
+        if (!"DOCTOR".equalsIgnoreCase(doctor.getRole().name())) {
+            throw new RuntimeException("User with id=" + doctorId + " is not a doctor");
+        }
+
+        // Fill visit details
+        visit.setPatient(patient);
+        visit.setDoctor(doctor);
+
+        if (visit.getVisitDate() == null) {
+            visit.setVisitDate(LocalDateTime.now());
+        }
+
+        Visit saved = visitRepository.save(visit);
+        log.info("Visit added successfully id={}", saved.getId());
+        return saved;
+    }
+
+    /**
+     * Get all visits of a patient, ordered by latest date.
+     */
+    public List<Visit> getPatientVisits(Long patientId) {
+        log.debug("Fetching visit history for patientId={}", patientId);
+        return visitRepository.findByPatientIdOrderByVisitDateDesc(patientId);
+    }
+
+    /**
+     * Get a single visit by id.
+     */
+    public Visit getVisitById(Long visitId) {
+        log.debug("Fetching visit with id={}", visitId);
+        return visitRepository.findById(visitId)
+                .orElseThrow(() -> new RuntimeException("Visit not found with id: " + visitId));
+    }
+}

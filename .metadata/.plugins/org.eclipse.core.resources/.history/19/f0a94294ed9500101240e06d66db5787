@@ -1,0 +1,17 @@
+package com.lms.demo.repository;
+
+import com.lms.demo.model.Visit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface VisitRepository extends JpaRepository<Visit, Long> {
+
+    // Find visits for a patient ordered by date
+    List<Visit> findByPatientIdOrderByVisitDateDesc(Long patientId);
+
+    // Count distinct patients treated by doctor (for reports)
+    Long countDistinctByDoctorId(Long doctorId);
+}

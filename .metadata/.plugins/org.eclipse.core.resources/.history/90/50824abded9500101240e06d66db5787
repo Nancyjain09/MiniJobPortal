@@ -1,0 +1,110 @@
+package com.lms.demo.service;
+
+import com.lms.demo.model.Patient;
+import com.lms.demo.model.User;
+import com.lms.demo.repository.PatientRepository;
+import com.lms.demo.repository.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Service class for managing patients.
+ * Doctors can create, update, search, and view patients.
+ * Patients can view only their own profile.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class PatientService {
+
+    private final PatientRepository patientRepository;
+    private final UserRepository userRepository;
+
+    /**
+     * Create a new patient record (Doctor only).
+     */
+    @Transactional
+    public Patient createPatient(Patient patient, Long userId) {
+        log.info("Creating patient for userId={}", userId);
+
+        // Ensure the user exists
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+
+        // Ensure this user doesn’t already have a patient profile
+        if (patientRepository.findByUserId(userId).isPresent()) {
+            throw new RuntimeException("Patient profile already exists for this user");
+        }
+
+        patient.setUser(user);
+        Patient saved = patientRepository.save(patient);
+
+        log.info("Patient created successfully with id={}", saved.getId());
+        return saved;
+    }
+
+    /**
+     * Update patient details (Doctor only).
+     */
+    @Transactional
+    public Patient updatePatient(Long patientId, Patient updatedPatient) {
+        log.info("Updating patient with id={}", patientId);
+
+        Patient existing = patientRepository.findById(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found with id: " + patientId));
+
+        // Update allowed fields
+        existing.setFullName(updatedPatient.getFullName());
+        existing.setDateOfBirth(updatedPatient.getDateOfBirth());
+        existing.setGender(updatedPatient.getGender());
+        existing.setContactNumber(updatedPatient.getContactNumber());
+        existing.setAddress(updatedPatient.getAddress());
+        existing.setBloodGroup(updatedPatient.getBloodGroup());
+        existing.setKnownAllergies(updatedPatient.getKnownAllergies());
+
+        Patient saved = patientRepository.save(existing);
+        log.info("Patient updated successfully id={}", saved.getId());
+        return saved;
+    }
+
+    /**
+     * Find patient by ID (Doctor or the patient themselves).
+     */
+    public Patient getPatientById(Long patientId) {
+        log.debug("Fetching patient with id={}", patientId);
+
+        return patientRepository.findById(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found with id: " + patientId));
+    }
+
+    /**
+     * Search patients by full name.
+     */
+    public List<Patient> searchByName(String name) {
+        log.debug("Searching patients with name containing={}", name);
+        return patientRepository.findByFullNameContainingIgnoreCase(name);
+    }
+
+    /**
+     * Search patient by contact number.
+     */
+    public Patient searchByContact(String contactNumber) {
+        log.debug("Searching patient with contact={}", contactNumber);
+        return patientRepository.findByContactNumber(contactNumber)
+                .orElseThrow(() -> new RuntimeException("Patient not found with contact: " + contactNumber));
+    }
+
+    /**
+     * Filter patients by blood group.
+     */
+    public List<Patient> filterByBloodGroup(String bloodGroup) {
+        log.debug("Filtering patients with bloodGroup={}", bloodGroup);
+        return patientRepository.findByBloodGroup(bloodGroup);
+    }
+}
